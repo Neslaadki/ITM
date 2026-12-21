@@ -4,6 +4,8 @@
 копятся и дальше уходят с тем же оттоком 3 % в месяц, первый месяц без эффекта.
 Входные числа — допущения ПР2 (А21–А24) и новые А39–А41. Результат — плановый,
 а не наблюдаемый. Скрипт пишет CSV в models/pr5/выход/ и печатает итоговые цифры.
+Второй выход — календарь первого года и пессимистичный сценарий Г1–Г3 из выходов
+модели ПР4 (раздел 1 и 3 ПР5, слайд 5 презентации).
 """
 
 import csv
@@ -97,5 +99,48 @@ with open(OUT / "г6_заморозка_сценарии.csv", "w", newline="", 
     w.writeheader()
     w.writerows(rows)
 
+# --- Календарь первого года и пессимистичный сценарий Г1–Г3 ----------------
+PR4_OUT = OUT.parent.parent / "pr4" / "выход"
+COMMON_YEAR = 0.41          # сопровождение витрины за год, как в бюджет.py ПР4, млн руб.
+OVERLAP_G1_G2 = 0.20        # пересечение Г1 и Г2 — 20 % эффекта Г2 (п. 3.2 ПР5)
+
+
+def first_year():
+    """Эффект Г1–Г3 за вычетом затрат программы и роста ставки эквайринга, млн руб.:
+    в коридоре (12 месяцев после полного запуска) и по календарю первого года с 01.02.2027,
+    до и после поправки на пересечение Г1 и Г2."""
+    with open(PR4_OUT / "сценарии_итог.csv", encoding="utf-8-sig") as f:
+        corridor = [r for r in csv.DictReader(f) if r["режим"] == "коридор"]
+    with open(PR4_OUT / "сценарии_помесячно.csv", encoding="utf-8-sig") as f:
+        months = [r for r in csv.DictReader(f) if r["режим"] == "календарь"]
+    out = []
+    for mode in ("коридор", "календарь"):
+        for sc in ("ожидаемый", "пессимистичный"):
+            if mode == "коридор":
+                parts = {h: sum(float(r["эффект_за_вычетом_затрат"]) for r in corridor
+                                if r["сценарий"] == sc and r["гипотеза"] == h) for h in ("Г1", "Г2", "Г3")}
+                rate = 0.0            # рост ставки уже внутри эффекта Г1
+            else:
+                take = [r for r in months if r["сценарий"] == sc][:MONTHS]
+                parts = {h: sum(float(r[c]) - float(r[f"затраты_{h}"]) for r in take)
+                         for h, c in (("Г1", "выручка_Г1"), ("Г2", "выручка_Г2"), ("Г3", "экономия_Г3"))}
+                rate = sum(float(r["рост_ставки"]) for r in take)
+            before = sum(parts.values()) - rate - COMMON_YEAR
+            cut = OVERLAP_G1_G2 * parts["Г2"]
+            out.append({"режим": mode, "сценарий": sc, **{h: f"{v:.2f}" for h, v in parts.items()},
+                        "рост_ставки": f"{rate:.2f}", "общие": f"{COMMON_YEAR:.2f}",
+                        "до_поправки": f"{before:.1f}", "поправка": f"{cut:.1f}",
+                        "после_поправки": f"{before - cut:.1f}"})
+    return out
+
+
+year = first_year()
+with open(OUT / "календарь_первого_года.csv", "w", newline="", encoding="utf-8") as f:
+    w = csv.DictWriter(f, fieldnames=list(year[0]))
+    w.writeheader()
+    w.writerows(year)
+
 for r in rows:
+    print(r)
+for r in year:
     print(r)
