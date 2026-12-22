@@ -1,8 +1,7 @@
-# PR4 model
+# Расчёты ПР4
 
-The scripts in this directory are deterministic and use Python’s standard library. They write CSV outputs to `выход/`.
+Скрипты на Python 3, без сторонних библиотек. Запуск из этой папки или из корня репозитория, результаты пишутся в `выход/`.
 
-Run them from the project root or from this directory. `сверка_с_историей.py` reads the dated App Store capture from `research/pr3/`. `dashboard.py` reads `выход/распределения.csv` when regenerating the PR4 dashboard.
+`сверка_с_историей.py` читает выгрузку отзывов App Store от 05.11.2026, в репозиторий она не входит. Готовый результат сверки лежит в `выход/`.
 
-The report explains the model assumptions and the calibration/check split. A CSV output is reproducible evidence for the report, not an observed business result.
-
+Допущения модели и деление периода на настройку и проверку описаны в отчёте ПР4. Файлы в `выход/` показывают, как получены числа отчёта. Это расчёт, а не фактический результат сети.
